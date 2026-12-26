@@ -1,0 +1,94 @@
+<!doctype html><html lang="kk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TASKFLOW — Міндеттерді басқару жүйесі</title>
+<meta name="claude:search" content="TASKFLOW — қазақ тіліндегі тапсырма менеджері. Тапсырма қосуға, Kanban тақтасында сүйреуге, күнтізбе мен статистиканы көруге болады. Git командаларының мысалдары бар.">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700&family=Unbounded:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef0fb;--card:#ffffffcc;--ink:#111a3d;--mute:#5d668c;--line:#d8dcf0;--ac:#6a4cff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0b1030;--card:#171e48cc;--ink:#eef0ff;--mute:#a3abd6;--line:#2c356b;--ac:#8d77ff}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0b1030;--card:#171e48cc;--ink:#eef0ff;--mute:#a3abd6;--line:#2c356b;--ac:#8d77ff}
+:root{box-sizing:border-box;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}*{box-sizing:border-box;margin:0}
+body{background:radial-gradient(60rem 30rem at 90% -10%,#6a4cff40,transparent),var(--bg);color:var(--ink);font:15px/1.5 Onest,sans-serif;min-height:100vh;display:flex}
+nav{width:220px;padding:20px 14px;background:#111a3d;color:#fff;display:flex;flex-direction:column;gap:4px;flex:none}
+nav b{font:700 18px Unbounded,sans-serif;margin:0 8px 18px}
+nav a{color:#c3c9f5;text-decoration:none;padding:9px 12px;border-radius:10px;transition:.2s}nav a:hover,nav a.on{background:var(--ac);color:#fff}
+main{flex:1;padding:24px;min-width:0;animation:in .3s}@keyframes in{from{opacity:0;transform:translateY(8px)}}
+h1{font:700 clamp(22px,4vw,34px) Unbounded,sans-serif}h2{font:500 16px Unbounded,sans-serif;margin-bottom:10px}
+.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:20px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:14px}
+.wide{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.c{background:var(--card);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:0 8px 24px #111a3d14}
+.num{font:700 34px Unbounded,sans-serif}.m{color:var(--mute);font-size:13px}
+button,input,select,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;max-width:100%}
+button{cursor:pointer;transition:.2s}button:hover{transform:translateY(-2px);border-color:var(--ac)}.p{background:var(--ac);color:#fff;border:0}
+.t{margin-bottom:10px;transition:.2s;border-left:4px solid var(--pc)}.t:hover{transform:translateY(-2px)}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.donut{width:160px;height:160px;border-radius:50%;margin:auto;display:grid;place-items:center;transition:.6s;animation:spin .8s}@keyframes spin{from{transform:rotate(-180deg) scale(.6)}}
+.donut span{background:var(--bg);width:112px;height:112px;border-radius:50%;display:grid;place-items:center;font:700 24px Unbounded}
+.bar{height:10px;background:var(--ac);border-radius:9px;margin:4px 0 12px;animation:grow .8s}@keyframes grow{from{width:0}}
+.board{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.col{min-height:260px}.col.over{outline:2px dashed var(--ac)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.d{min-height:44px;padding:4px;border:1px solid var(--line);border-radius:8px;font-size:12px;overflow:hidden}.d.now{border-color:var(--ac);background:#6a4cff30}
+pre{background:#080c24;color:#d9ddff;padding:12px;border-radius:10px;overflow-x:auto;font-size:13px;margin:8px 0}
+dialog{margin:auto;width:min(440px,92vw);background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:20px}dialog::backdrop{background:#0b103099}
+dialog form{display:grid;gap:10px}
+#toast{position:fixed;right:16px;bottom:0;margin-bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--ac);color:#fff;padding:12px 18px;border-radius:12px;transform:translateY(200%);transition:.3s;opacity:0}#toast.on{transform:none;opacity:1}
+@media(max-width:760px){body{flex-direction:column}nav{width:auto;flex-direction:row;overflow-x:auto;padding:10px}nav b{display:none}nav a{white-space:nowrap}main{padding:16px}.board{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<nav id="nav"></nav><main id="app"></main><div id="toast" role="status"></div>
+<dialog id="dlg"><form id="f"><h2 id="ft"></h2>
+<input name="title" placeholder="Тапсырма атауы" required aria-label="Атауы">
+<textarea name="desc" rows="3" placeholder="Сипаттамасы" aria-label="Сипаттамасы"></textarea>
+<label>Орындау мерзімі <input type="date" name="due" required></label>
+<label>Басымдық <select name="pri"><option value="0">Төмен</option><option value="1">Орташа</option><option value="2">Жоғары</option><option value="3">Шұғыл</option></select></label>
+<label>Мәртебе <select name="st"><option value="todo">Жоспарланған</option><option value="doing">Орындалуда</option><option value="done">Орындалды</option></select></label>
+<div class="row"><button class="p">Сақтау</button><button type="button" data-close>Бас тарту</button></div></form></dialog>
+<script>
+const $=s=>document.querySelector(s),P=['Төмен','Орташа','Жоғары','Шұғыл'],C=['#22a98b','#3b82f6','#f59e0b','#ef4468'],S={todo:'Жоспарланған',doing:'Орындалуда',done:'Орындалды'};
+const V={dash:'Басты бет',tasks:'Тапсырмалар',board:'Kanban тақтасы',calendar:'Күнтізбе',stats:'Статистика',profile:'Профиль',git:'Git'};
+const M=['қаңтар','ақпан','наурыз','сәуір','мамыр','маусым','шілде','тамыз','қыркүйек','қазан','қараша','желтоқсан'];
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),day=n=>{const d=new Date;d.setDate(d.getDate()+n);return iso(d)};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let tasks=[['Жоба жоспарын құру','Негізгі кезеңдерді анықтау',-3,2,'done'],['Dashboard дизайны','Макет пен түстер палитрасы',1,3,'doing'],['Git есебін дайындау','Командалар мен түсіндірме',2,1,'todo'],['Презентацияға дайындалу','Қорғауға арналған слайдтар',6,0,'todo']].map((a,i)=>({id:i+1,title:a[0],desc:a[1],due:day(a[2]),pri:a[3],st:a[4]})),name='Студент';
+try{const s=JSON.parse(localStorage.getItem('tf'));if(s){tasks=s.tasks;name=s.name}}catch(e){}
+let q='',fil='all',sort='new',mon=new Date(new Date().getFullYear(),new Date().getMonth(),1),edit=null,tm;
+const save=()=>{try{localStorage.setItem('tf',JSON.stringify({tasks,name}))}catch(e){}};
+const toast=m=>{const t=$('#toast');t.textContent=m;t.className='on';clearTimeout(tm);tm=setTimeout(()=>t.className='',2500)};
+const card=(t,drag)=>`<article class="c t" style="--pc:${C[t.pri]}" ${drag?`draggable="true" data-id="${t.id}"`:''}><b>${esc(t.title)}</b><p class="m">${esc(t.desc)}</p><p class="m">${P[t.pri]}, мерзімі ${t.due}${t.st!='done'&&t.due<day(0)?' (өтіп кетті)':''}</p><div class="row"><select data-st="${t.id}" aria-label="Мәртебе">${Object.entries(S).map(([k,v])=>`<option value="${k}"${t.st==k?' selected':''}>${v}</option>`).join('')}</select><button data-edit="${t.id}">Өңдеу</button><button data-del="${t.id}">Жою</button></div></article>`;
+const cnt=k=>tasks.filter(t=>t.st==k).length,pct=()=>tasks.length?Math.round(cnt('done')/tasks.length*100):0;
+const donut=()=>{const n=tasks.length||1,a=cnt('done')/n*100,b=a+cnt('doing')/n*100;return `<div class="c"><h2>Орындалу пайызы</h2><div class="donut" style="background:conic-gradient(var(--ac) ${a}%,#3b82f6 0 ${b}%,var(--line) 0)"><span>${pct()}%</span></div><p class="m" style="text-align:center">Күлгін: орындалды, көк: орындалуда</p></div>`};
+function cal(){const y=mon.getFullYear(),m=mon.getMonth(),off=(mon.getDay()+6)%7,n=new Date(y,m+1,0).getDate();let h=['Дс','Сс','Ср','Бс','Жм','Сн','Жк'].map(x=>`<b class="m">${x}</b>`).join('')+'<span></span>'.repeat(off);
+for(let i=1;i<=n;i++){const d=iso(new Date(y,m,i)),l=tasks.filter(t=>t.due==d);h+=`<div class="d${d==day(0)?' now':''}">${i}${l.map(t=>`<div data-edit="${t.id}" style="color:${C[t.pri]};cursor:pointer" title="${esc(t.title)}">● ${esc(t.title)}</div>`).join('')}</div>`}
+return `<div class="c"><div class="top"><button data-mon="-1" aria-label="Алдыңғы ай">‹</button><h2>${M[m]} ${y}</h2><button data-mon="1" aria-label="Келесі ай">›</button></div><div class="cal">${h}</div></div>`}
+function list(){let l=tasks.filter(t=>(fil=='all'||t.st==fil)&&(t.title+t.desc).toLowerCase().includes(q.toLowerCase()));l.sort((a,b)=>sort=='pri'?b.pri-a.pri:sort=='due'?a.due.localeCompare(b.due):b.id-a.id);return l.map(t=>card(t)).join('')||'<p class="c">Тапсырма табылмады. «Жаңа тапсырма» батырмасын басып қосыңыз.</p>'}
+const G=[['git restore: Task.java қатесін болдырмау','git restore Task.java\ngit status','On branch main\nnothing to commit, working tree clean','Commit жасалмаған өзгеріс жойылады, оны қайтару мүмкін емес.'],
+['git restore --staged: TaskController.java','git add TaskController.java\ngit restore --staged TaskController.java\ngit status','Changes not staged for commit:\n  modified: TaskController.java','Файл staging аймағынан шығады, ал өзгерістер сақталады.'],
+['git reset: соңғы «міндет тағайындау» commit-і','git commit -am "міндет тағайындау"\ngit reset --soft HEAD~1\ngit status','Changes to be committed:\n  modified: TaskController.java','--soft өзгерісті staging-те қалдырады, --mixed жұмыс қалтасында қалдырады. Тек push жасалмаған commit үшін.'],
+['git revert: main тармағындағы мерзім қатесі','git log --oneline -1\ngit revert a1b2c3d --no-edit\ngit push origin main','a1b2c3d мерзімді есептеуді өзгерту\n[main e4f5a6b] Revert "мерзімді есептеуді өзгерту"','Тарих өшірілмейді: кері өзгеріс жаңа commit болып қосылады, сондықтан ортақ тармаққа қауіпсіз.'],
+['git reflog: жоғалған модульді қалпына келтіру','git reflog\ngit branch recovery 9c8d7e6\ngit switch recovery','e4f5a6b HEAD@{0}: reset: moving to HEAD~1\n9c8d7e6 HEAD@{1}: commit: Task Manager модулі\nSwitched to branch \'recovery\'','Reflog HEAD қозғалысын жергілікті түрде сақтайды.']];
+function render(){const v=V[location.hash.slice(1)]?location.hash.slice(1):'dash';
+$('#nav').innerHTML='<b>TASKFLOW</b>'+Object.entries(V).map(([k,n])=>`<a href="#${k}" class="${k==v?'on':''}">${n}</a>`).join('');
+const now=new Date,near=tasks.filter(t=>t.st!='done'&&t.due<=day(2));
+let h=`<div class="top"><div><h1>${v=='dash'?'Қош келдіңіз!':V[v]}</h1><p class="m">${esc(name)}, бүгін ${now.getDate()} ${M[now.getMonth()]} ${now.getFullYear()} ж.</p></div><div><button class="p" data-new>Жаңа тапсырма</button></div></div>`;
+if(v=='dash')h+=(near.length?`<p class="c" style="margin-bottom:14px;border-color:#f59e0b">⚠ Мерзімі жақын не өткен: ${near.map(t=>esc(t.title)).join(', ')}</p>`:'')+`<div class="grid">${[['Барлығы',tasks.length],['Орындалды',cnt('done')],['Орындалуда',cnt('doing')],['Күтілуде',cnt('todo')]].map(([a,b])=>`<div class="c"><div class="num">${b}</div>${a}</div>`).join('')}</div><div class="grid wide">${donut()}${cal()}<div><h2>Соңғы тапсырмалар</h2>${[...tasks].sort((a,b)=>b.id-a.id).slice(0,3).map(t=>card(t)).join('')}</div></div>`;
+if(v=='tasks')h+=`<div class="row" style="margin-bottom:14px"><input id="q" placeholder="Іздеу" aria-label="Іздеу" value="${esc(q)}"><select id="fil" aria-label="Сүзгі"><option value="all">Барлық мәртебе</option>${Object.entries(S).map(([k,n])=>`<option value="${k}">${n}</option>`).join('')}</select><select id="sort" aria-label="Сұрыптау"><option value="new">Жаңалары алдымен</option><option value="pri">Басымдық бойынша</option><option value="due">Мерзімі бойынша</option></select></div><div id="list">${list()}</div>`;
+if(v=='board')h+=`<div class="board">${Object.entries(S).map(([k,n])=>`<section class="c col" data-col="${k}"><h2>${n} (${cnt(k)})</h2>${tasks.filter(t=>t.st==k).map(t=>card(t,1)).join('')}</section>`).join('')}</div>`;
+if(v=='calendar')h+=cal();
+if(v=='stats')h+=`<div class="grid wide">${donut()}<div class="c"><h2>Басымдық бойынша</h2>${P.map((p,i)=>{const n=tasks.filter(t=>t.pri==i).length;return `${p}: ${n}<div class="bar" style="width:${n/(tasks.length||1)*100}%;background:${C[i]}"></div>`}).join('')}</div></div>`;
+if(v=='profile')h+=`<div class="c"><h2>Жеке профиль</h2><div class="row"><input id="name" value="${esc(name)}" aria-label="Пайдаланушы аты"><button class="p" data-name>Атты сақтау</button></div><p class="m" style="margin-top:12px">Орындалған тапсырма: ${cnt('done')} / ${tasks.length}. Деректер осы браузерде сақталады.</p></div>`;
+if(v=='git')h+=`<p class="c" style="margin-bottom:14px">Task.java міндет мерзімін, TaskController.java тапсырмаларды басқарады. Төмендегі нәтижелер оқу мысалы, commit хэштері шартты.</p>`+G.map(([a,b,c,d])=>`<div class="c" style="margin-bottom:14px"><h2>${a}</h2><pre>$ ${b.replace(/\n/g,'\n$ ')}</pre><b>Нәтиже</b><pre>${c}</pre><p>${d}</p></div>`).join('');
+$('#app').innerHTML=h;if(v=='tasks'){$('#fil').value=fil;$('#sort').value=sort}}
+function open(id){const f=$('#f');f.reset();edit=tasks.find(t=>t.id==id)||null;f.due.value=day(1);f.pri.value=1;if(edit)for(const k of ['title','desc','due','pri','st'])f[k].value=edit[k];$('#ft').textContent=edit?'Тапсырманы өңдеу':'Жаңа тапсырма';$('#dlg').showModal()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-new],[data-edit],[data-del],[data-mon],[data-name],[data-close]');if(!b)return;const d=b.dataset;
+if('new'in d)open();else if('edit'in d)open(d.edit);else if('close'in d)$('#dlg').close();
+else if('mon'in d){mon=new Date(mon.getFullYear(),mon.getMonth()+ +d.mon,1);render()}
+else if('name'in d){name=$('#name').value.trim()||'Студент';save();render();toast('Ат сақталды')}
+else if(b.textContent=='Жою'){b.textContent='Растау: жою'}else{tasks=tasks.filter(t=>t.id!=d.del);save();render();toast('Тапсырма жойылды')}});
+$('#f').onsubmit=e=>{e.preventDefault();const o=Object.fromEntries(new FormData(e.target));o.title=o.title.trim();if(!o.title)return toast('Атауын енгізіңіз');o.pri=+o.pri;const was=edit;was?Object.assign(was,o):tasks.push({id:Date.now(),...o});save();$('#dlg').close();render();toast(was?'Тапсырма жаңартылды':'Жаңа тапсырма қосылды ✓')};
+const move=(id,st)=>{const t=tasks.find(t=>t.id==id);if(t&&t.st!=st){t.st=st;save();render();toast('Мәртебе: '+S[st])}};
+document.addEventListener('input',e=>{if(e.target.id=='q'){q=e.target.value;$('#list').innerHTML=list()}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.st)move(t.dataset.st,t.value);if(t.id=='fil'||t.id=='sort'){t.id=='fil'?fil=t.value:sort=t.value;$('#list').innerHTML=list()}});
+document.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('[data-id]');if(c)e.dataTransfer.setData('text',c.dataset.id)});
+document.addEventListener('dragover',e=>{const c=e.target.closest('[data-col]');if(c){e.preventDefault();c.classList.add('over')}});
+document.addEventListener('dragleave',e=>{const c=e.target.closest&&e.target.closest('[data-col]');if(c)c.classList.remove('over')});
+document.addEventListener('drop',e=>{const c=e.target.closest('[data-col]');if(c){e.preventDefault();c.classList.remove('over');move(e.dataTransfer.getData('text'),c.dataset.col)}});
+onhashchange=render;render();
+</script></body></html>
